@@ -1,9 +1,13 @@
 {
-  "builds": [
-    { "src": "demo/**", "use": "@vercel/static" }
-  ],
-  "routes": [
-    { "src": "/", "dest": "/demo/index.html" },
-    { "src": "/(.*)", "dest": "/demo/$1" }
+  "outputDirectory": "public",
+  "functions": {
+    "api/index.py": { "maxDuration": 60 }
+  },
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "/api/index?__p=/api/:path*" },
+    { "source": "/", "destination": "/admin.html" },
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/login", "destination": "/login.html" },
+    { "source": "/r/:token", "destination": "/gravar.html" }
   ]
 }

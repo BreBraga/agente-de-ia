@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Crie seu agente de IA · ZAPLE</title>
 <link rel="icon" href="/static/zaple-logo.png">
-<script src="/static/demo.js"></script>
 <link rel="stylesheet" href="/static/zaple.css">
 <style>
 body{background:
@@ -58,7 +57,7 @@ h1 .g{background:var(--grad);-webkit-background-clip:text;background-clip:text;c
 </style>
 </head>
 <body>
-<nav class="nav"><img src="/static/zaple-logo.png" alt="ZAPLE"><span class="spacer"></span><span class="chip">Demonstração</span></nav>
+<nav class="nav"><img src="/static/zaple-logo.png" alt="ZAPLE"><span class="spacer"></span><span class="muted" style="font-size:14px">Agente de IA</span></nav>
 
 <main class="wrap" id="app" hidden>
   <div class="hero">
@@ -99,7 +98,6 @@ h1 .g{background:var(--grad);-webkit-background-clip:text;background-clip:text;c
         <div class="ok"><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
         <h2>Recebemos seu áudio!</h2>
         <p class="muted">Nosso time vai montar o agente com as suas respostas e te avisa quando estiver pronto para testar.</p>
-        <a class="btn btn-soft" href="/#tx" style="margin-top:8px">Ver no painel (demonstração)</a>
       </div>
     </div>
   </div>
@@ -112,7 +110,7 @@ h1 .g{background:var(--grad);-webkit-background-clip:text;background-clip:text;c
 
 <script>
 const $ = s => document.querySelector(s);
-const token = new URLSearchParams(location.search).get('t') || '';
+const token = location.pathname.split('/').pop();
 let rec = null, chunks = [], blob = null, origem = 'gravado', stream = null, actx = null, raf = null, t0 = 0, tick = null;
 
 for (let i = 0; i < 28; i++) $('#bars').appendChild(document.createElement('i'));
@@ -134,7 +132,7 @@ async function start(){
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
   catch (e) { $('#hint').textContent = 'Permita o uso do microfone para gravar, ou envie um áudio do celular.'; return; }
   chunks = []; blob = null; origem = 'gravado';
-  rec = new MediaRecorder(stream);
+  try { rec = new MediaRecorder(stream, { audioBitsPerSecond: 32000 }); } catch (_) { rec = new MediaRecorder(stream); }
   rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
   rec.onstop = () => {
     blob = new Blob(chunks, { type: (rec.mimeType || 'audio/webm').split(';')[0] });
@@ -164,20 +162,41 @@ $('#mic').onclick = () => (rec && rec.state === 'recording') ? rec.stop() : star
 $('#redo').onclick = () => { $('#after').classList.remove('on'); $('#timer').textContent = '00:00'; start(); };
 $('#file').onchange = e => {
   const f = e.target.files[0]; if (!f) return;
-  if (f.size > 60 * 1024 * 1024) { $('#hint').textContent = 'O arquivo passa de 60 MB.'; return; }
+  if (f.size > 25 * 1024 * 1024) { $('#hint').textContent = 'O arquivo passa de 25 MB. Envie um áudio menor.'; return; }
   blob = f; origem = 'arquivo';
   $('#timer').textContent = '—';
   ready('Arquivo "' + f.name + '" pronto para enviar.');
 };
-$('#send').onclick = () => {
+function fail(m){ $('#hint').textContent = 'Não foi possível enviar: ' + m; $('#send').disabled = false; $('#redo').disabled = false; }
+function put(url, apikey, type){
+  return new Promise((ok, no) => {
+    const x = new XMLHttpRequest();
+    x.open('PUT', url);
+    x.setRequestHeader('Content-Type', type);
+    x.setRequestHeader('apikey', apikey);
+    x.setRequestHeader('x-upsert', 'true');
+    x.upload.onprogress = e => { if (e.lengthComputable) $('#barFill').style.width = (e.loaded / e.total * 100) + '%'; };
+    x.onload = () => (x.status >= 200 && x.status < 300) ? ok() : no(new Error('falha no envio (' + x.status + ')'));
+    x.onerror = () => no(new Error('sem conexão, tente de novo'));
+    x.send(blob);
+  });
+}
+$('#send').onclick = async () => {
   if (!blob) return;
   $('#send').disabled = true; $('#redo').disabled = true;
   $('#bar').hidden = false; $('#hint').textContent = 'Enviando…';
-  $('#barFill').style.width = '100%';
-  window.__demoApi('POST', '/api/audio/' + token, blob).then(r => {
-    if (r.ok) { $('#stepRec').hidden = true; $('#stepDone').classList.add('on'); }
-    else { $('#hint').textContent = 'Não foi possível enviar.'; $('#send').disabled = false; $('#redo').disabled = false; }
-  });
+  const type = (blob.type || 'audio/webm').split(';')[0];
+  try {
+    const r = await fetch('/api/links/' + token + '/upload', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tipo: type, bytes: blob.size, origem }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return fail(d.error || 'tente de novo');
+    await put(d.uploadUrl, d.apikey, type);
+    // avisa o servidor; keepalive deixa a transcrição começar mesmo se a pessoa fechar a página
+    fetch('/api/links/' + token + '/enviado', { method: 'POST', keepalive: true,
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jobId: d.jobId }) }).catch(() => {});
+    $('#stepRec').hidden = true; $('#stepDone').classList.add('on');
+  } catch (e) { fail(e.message || 'tente de novo'); }
 };
 </script>
 </body>

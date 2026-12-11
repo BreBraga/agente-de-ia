@@ -1,49 +1,69 @@
 # Fábrica de Agentes Zaple
 
-## Rodar
+O cliente recebe um link, grava **um áudio** respondendo 10 perguntas, e o painel mostra a transcrição já separada por pergunta, pronta para montar o agente de IA no Zaple.
+
+- **Painel (`/admin`)**: com login. Tem três abas:
+  - **Links dos clientes**: gerar link, copiar, mandar por WhatsApp, desativar.
+  - **Transcrições**: ouvir o áudio e ver as respostas por pergunta (as que faltam aparecem em vermelho).
+  - **Configurações**: chave da OpenAI.
+- **Página do cliente (`/r/<código>`)**: aberta, sem login. Grava no navegador ou envia um áudio do celular (até 25 MB).
+
+## Como funciona
+
+| Parte | Onde fica |
+|---|---|
+| Site e API | Vercel (`public/` + função Python `api/index.py`) |
+| Links, transcrições, configurações | Supabase Postgres (`schema.sql`) |
+| Áudios | Supabase Storage, bucket privado `audios` |
+| Login | Supabase Auth (e-mail e senha) |
+| Transcrição e separação das respostas | OpenAI (`whisper-1` + `gpt-4o-mini`) |
+
+O áudio vai direto do navegador do cliente para o Supabase Storage, por um link de envio assinado. Por isso não esbarra no limite de 4,5 MB da Vercel.
+
+## Colocar no ar (uma vez)
+
+### 1. Supabase
+1. Abra o projeto, vá em **SQL Editor > New query**, cole todo o `schema.sql` e clique em **Run**.
+2. Em **Authentication > Sign In / Providers**, desligue **Allow new users to sign up**.
+3. Em **Authentication > Users > Add user**, crie quem vai usar o painel e marque **Auto Confirm User**.
+4. Em **Project Settings > API Keys**, copie:
+   - a Project URL;
+   - a chave **anon / publishable**;
+   - a chave **service_role / secret**. Ela é secreta: cole só na Vercel.
+
+### 2. Vercel
+1. Em **Add New > Project**, importe este repositório.
+   - Framework Preset: **Other**.
+   - Root Directory: vazio.
+2. Em **Settings > Environment Variables**, crie:
+   - `SUPABASE_URL`
+   - `SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY`
+3. Vá em **Deployments > ⋯ > Redeploy**.
+4. Abra o site, entre com o usuário criado e, em **Configurações**, cole a chave da OpenAI.
+
+Variáveis opcionais:
+- `OPENAI_API_KEY`: chave fixa no servidor, em vez de colocar pelo painel.
+- `TRANSCRIBE_MODEL`: padrão `whisper-1`.
+- `SPLIT_MODEL`: padrão `gpt-4o-mini`.
+
+## Rodar no computador
+
+```powershell
+$env:SUPABASE_URL="https://xxxx.supabase.co"
+$env:SUPABASE_ANON_KEY="..."
+$env:SUPABASE_SERVICE_ROLE_KEY="..."
+python dev_server.py
 ```
-python server.py
-```
-- Área interna: http://127.0.0.1:8780/admin
-- Link do cliente: http://127.0.0.1:8780/r/<código>, que é gerado na área interna
 
-Só usa Python 3 e não precisa instalar nada.
+Depois abra http://127.0.0.1:8780. Só precisa de Python 3, sem instalar pacotes.
 
-## Login (Supabase)
-O painel interno (`/admin`) exige login. A página do cliente (`/r/...`) continua aberta.
+## Status de um áudio
 
-1. Crie um projeto no Supabase.
-2. Em **Authentication > Sign In / Providers**, desligue "Allow new users to sign up". Assim só entra quem você criar.
-3. Em **Authentication > Users > Add user**, crie os usuários do time (e-mail e senha, marcando "Auto Confirm User").
-4. Abra o painel. No primeiro acesso ele pede a **Project URL** e a chave **anon/publishable** (em Project Settings > API). Não use a service_role.
-
-Também dá para passar por variável de ambiente: `SUPABASE_URL` e `SUPABASE_ANON_KEY`.
-A sessão dura 7 dias. Se o servidor reiniciar, é preciso entrar de novo.
-
-## Ligar a transcrição (depois)
-O jeito mais fácil: no painel, abra **Configurações** e cole a chave da OpenAI.
-Ou defina a chave antes de rodar o servidor:
-```
-set OPENAI_API_KEY=sk-...        (Windows, cmd)
-$env:OPENAI_API_KEY="sk-..."     (PowerShell)
-```
-Ou aponte para um arquivo com a chave: `OPENAI_API_KEY_FILE=C:\caminho\chave.txt`.
-Depois, na aba Transcrições, clique em "Transcrever agora" nos áudios que chegaram antes.
-
-Modelos (opcional): `TRANSCRIBE_MODEL` (padrão `whisper-1`) e `SPLIT_MODEL` (padrão `gpt-4o-mini`).
-
-## Colocar no ar para os clientes
-Hoje o servidor só abre neste PC. Para mandar o link a clientes de verdade:
-1. Hospede em um servidor com HTTPS (o navegador só libera o microfone em HTTPS).
-2. Rode com `HOST=0.0.0.0` e `PUBLIC_URL=https://seu-dominio` para os links saírem com o endereço certo.
-3. Configure o Supabase antes de publicar: enquanto ele não estiver configurado, qualquer pessoa que abrir o painel pode fazer essa configuração.
-
-## Demonstração na Vercel
-A pasta `demo/` é uma versão só de HTML, com dados de exemplo e transcrição simulada no navegador.
-O `vercel.json` faz a Vercel publicar só essa pasta. Basta importar o repositório na Vercel, sem mudar configuração.
-A versão real (`server.py`) não roda na Vercel: ela precisa de um servidor sempre ligado e de disco (Render, Railway ou um VPS).
-
-## Onde ficam os dados
-- `data/links.json`: links gerados
-- `data/jobs/`: um arquivo por áudio, com status, transcrição e respostas
-- `uploads/`: os áudios
+| Status | O que quer dizer |
+|---|---|
+| `recebido` | Áudio chegou. |
+| `processando` | A OpenAI está transcrevendo. |
+| `concluido` | Pronto: respostas separadas por pergunta. |
+| `aguardando_chave` | Áudio guardado, mas falta a chave da OpenAI. Depois de colocar a chave, use **Transcrever agora**. |
+| `erro` | A mensagem diz o motivo. Use **Transcrever agora** para tentar de novo. |

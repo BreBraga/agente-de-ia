@@ -65,17 +65,16 @@ form{display:flex;flex-direction:column;gap:16px}
 
     <!-- primeira configuração -->
     <section id="setup" hidden>
-      <h2>Conectar o Supabase</h2>
-      <p class="sub">Primeiro acesso: informe o projeto do Supabase que guarda os usuários do painel.</p>
-      <form id="fSetup">
-        <div class="field"><label for="sbUrl">URL do projeto</label><input class="input mono" id="sbUrl" placeholder="https://xxxx.supabase.co" autocomplete="off" spellcheck="false"></div>
-        <div class="field"><label for="sbKey">Chave anon / publishable</label><input class="input mono" id="sbKey" placeholder="eyJ... ou sb_publishable_..." autocomplete="off" spellcheck="false"></div>
-        <div class="err" id="setupErr"></div>
-        <button class="btn btn-primary btn-block" type="submit" id="setupBtn">Conectar</button>
-      </form>
-      <div class="help">
-        <a class="btn btn-ghost btn-block" id="localBtn" href="/admin" hidden style="margin-bottom:16px">Continuar sem login (só neste computador)</a>
-        <b>Onde achar:</b> no Supabase, abra o projeto e vá em <i>Project Settings &gt; API</i> (ou <i>API Keys</i>). Copie a <b>Project URL</b> e a chave <b>anon</b> (ou <b>publishable</b>). Não use a <i>service_role</i>.
+      <h2>Falta configurar</h2>
+      <p class="sub">O painel ainda não está ligado ao Supabase.</p>
+      <div class="help" style="margin-top:0">
+        Na Vercel, abra o projeto e vá em <i>Settings &gt; Environment Variables</i>. Crie:
+        <ol>
+          <li><span class="mono">SUPABASE_URL</span>: a Project URL</li>
+          <li><span class="mono">SUPABASE_ANON_KEY</span>: a chave anon / publishable</li>
+          <li><span class="mono">SUPABASE_SERVICE_ROLE_KEY</span>: a chave service_role / secret</li>
+        </ol>
+        As chaves ficam no Supabase em <i>Project Settings &gt; API Keys</i>. Depois, faça um <b>Redeploy</b>.
       </div>
     </section>
 
@@ -103,24 +102,11 @@ const $ = s => document.querySelector(s);
 async function init(){
   const s = await (await fetch('/api/auth/status')).json();
   if (s.logado) return location.replace('/admin');
-  $('#localBtn').hidden = !s.local;
   $('#setup').hidden = s.configurado;
   $('#login').hidden = !s.configurado;
-  (s.configurado ? $('#email') : $('#sbUrl')).focus();
+  if (s.configurado) $('#email').focus();
 }
 $('#eye').onclick = () => { const k = $('#senha'); k.type = k.type === 'password' ? 'text' : 'password'; };
-
-$('#fSetup').onsubmit = async e => {
-  e.preventDefault();
-  $('#setupErr').textContent = ''; $('#setupBtn').disabled = true; $('#setupBtn').textContent = 'Conectando…';
-  const r = await fetch('/api/auth/setup', {method:'POST', headers:{'Content-Type':'application/json'},
-    body: JSON.stringify({url: $('#sbUrl').value, anonKey: $('#sbKey').value})});
-  const d = await r.json();
-  $('#setupBtn').disabled = false; $('#setupBtn').textContent = 'Conectar';
-  if (!r.ok) return $('#setupErr').textContent = d.error;
-  if (d.aviso) { $('#warn').textContent = '⚠️ ' + d.aviso; $('#warn').classList.add('on'); }
-  $('#setup').hidden = true; $('#login').hidden = false; $('#email').focus();
-};
 
 $('#fLogin').onsubmit = async e => {
   e.preventDefault();

@@ -337,7 +337,7 @@ function render(j){
         ${done ? '' : `<button class="btn btn-primary btn-sm" id="reproc">Transcrever agora</button>`}
       </div>
     </div>
-    <audio controls preload="metadata" src="/uploads/${esc(j.audio)}"></audio>
+    ${j.audio ? `<audio controls preload="none" src="/api/jobs/${esc(j.id)}/audio"></audio>` : ''}
     ${notice}
     <div class="section-t"><span>Respostas por pergunta</span>${done ? `<span class="chip">${respondidas} de ${perguntas.length} respondidas</span>` : ''}</div>
     <div class="answers">${perguntas.map((q,i) => {
@@ -348,15 +348,15 @@ function render(j){
     }).join('')}</div>
     ${j.transcricao ? `<div class="section-t"><span>Transcrição completa</span><button class="btn btn-ghost btn-sm" id="cpTx">Copiar</button></div><div class="full">${esc(j.transcricao)}</div>` : ''}
   `;
-  const rp = $('#reproc'); if (rp) rp.onclick = async () => { rp.disabled = true; await fetch('/api/jobs/' + j.id + '/reprocessar', {method:'POST'}); setTimeout(loadJobs, 600); };
+  const rp = $('#reproc'); if (rp) rp.onclick = async () => { rp.disabled = true; rp.textContent = 'Transcrevendo…'; setTimeout(loadJobs, 1500); await fetch('/api/jobs/' + j.id + '/reprocessar', {method:'POST'}); loadJobs(); };
   const ct = $('#cpTx'); if (ct) ct.onclick = () => { navigator.clipboard.writeText(j.transcricao); toast('Transcrição copiada'); };
 }
 
 $('#logout').onclick = async () => { await _fetch('/api/auth/logout', {method:'POST'}); location.replace('/login'); };
 (async () => {
   const st = await (await fetch('/api/auth/status')).json();
+  if (!st.logado) return location.replace('/login');
   $('#me').textContent = st.email || ''; $('#av').textContent = (st.email || '?')[0];
-  if (st.local) { $('#logout').textContent = 'Configurar login'; $('#logout').onclick = () => location.href = '/login'; }
   perguntas = await (await fetch('/api/perguntas')).json();
   await loadLinks();
   const d = await (await fetch('/api/jobs')).json(); $('#cJobs').textContent = d.jobs.length;
