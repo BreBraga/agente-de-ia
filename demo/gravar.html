@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crie seu agente de IA · ZAPLE</title>
+<link rel="icon" href="/static/zaple-logo.png">
+<script src="/static/demo.js"></script>
+<link rel="stylesheet" href="/static/zaple.css">
+<style>
+body{background:
+  radial-gradient(900px 520px at 85% -10%,rgba(162,75,255,.18),transparent 60%),
+  radial-gradient(700px 480px at -10% 30%,rgba(102,32,232,.10),transparent 60%),var(--bg)}
+.nav{background:rgba(255,255,255,.7)}
+.wrap{max-width:1120px;margin:0 auto;padding:48px 28px 80px}
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:start}
+@media(max-width:900px){.hero{grid-template-columns:1fr;gap:28px}.wrap{padding:28px 18px 60px}}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--lav-2);color:var(--violet-ink);padding:6px 14px;border-radius:99px;font-size:13.5px;font-weight:600;box-shadow:var(--shadow-sm)}
+.eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--grad)}
+h1{font-size:clamp(36px,5vw,58px);line-height:1.02;margin:18px 0 16px}
+h1 .g{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:18px;color:var(--muted);margin:0 0 26px;max-width:520px}
+.qs{list-style:none;margin:0;padding:0;counter-reset:q}
+.qs li{counter-increment:q;display:flex;gap:14px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line);font-size:15.5px;color:var(--ink-2)}
+.qs li:last-child{border:0}
+.qs li::before{content:counter(q);flex:none;width:28px;height:28px;border-radius:9px;background:var(--lav);color:var(--violet-ink);font-weight:700;font-size:13px;display:grid;place-items:center}
+.panel{padding:30px;position:sticky;top:96px;box-shadow:var(--shadow-lg);border-radius:var(--radius-lg)}
+.panel h2{font-size:24px;margin-bottom:6px}
+.rec{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:26px 0 8px}
+.mic{width:112px;height:112px;border-radius:50%;border:0;cursor:pointer;background:var(--grad);color:#fff;display:grid;place-items:center;box-shadow:0 22px 40px -14px rgba(102,32,232,.75);transition:transform .15s}
+.mic:hover{transform:scale(1.04)}
+.mic svg{width:44px;height:44px;stroke-width:1.8}
+.mic.on{background:linear-gradient(135deg,#ef4444,#f97316);animation:pulse 1.5s infinite;box-shadow:0 22px 40px -14px rgba(239,68,68,.7)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(239,68,68,.45)}70%{box-shadow:0 0 0 26px rgba(239,68,68,0)}100%{box-shadow:0 0 0 0 rgba(239,68,68,0)}}
+.timer{font-family:var(--display);font-size:34px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.bars{display:flex;gap:4px;align-items:center;height:40px}
+.bars i{width:5px;border-radius:9px;background:var(--lav-2);height:8px;transition:height .08s}
+.bars.on i{background:var(--violet)}
+.hint{color:var(--muted);font-size:14.5px;min-height:22px}
+.after{display:none;width:100%;flex-direction:column;gap:12px}
+.after.on{display:flex}
+.after audio{width:100%}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.or{display:flex;align-items:center;gap:12px;color:var(--muted-2);font-size:13px;margin:18px 0 12px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.upload{display:flex;justify-content:center}
+.upload label{cursor:pointer}
+.tip{margin-top:18px;background:var(--lav);border-radius:var(--radius-sm);padding:12px 14px;font-size:14px;color:var(--ink-2)}
+.done{display:none;text-align:center;padding:30px 10px 10px}
+.done.on{display:block}
+.done .ok{width:84px;height:84px;margin:0 auto 18px;border-radius:50%;background:#e8f9ef;color:#16a34a;display:grid;place-items:center}
+.done .ok svg{width:42px;height:42px;stroke-width:2.4}
+.done h2{font-size:28px;margin-bottom:8px}
+.bad{text-align:center;padding:80px 20px}
+.bad h1{font-size:36px}
+.bar{height:6px;border-radius:9px;background:var(--lav);overflow:hidden;width:100%}
+.bar i{display:block;height:100%;width:0;background:var(--grad);transition:width .2s}
+</style>
+</head>
+<body>
+<nav class="nav"><img src="/static/zaple-logo.png" alt="ZAPLE"><span class="spacer"></span><span class="chip">Demonstração</span></nav>
+
+<main class="wrap" id="app" hidden>
+  <div class="hero">
+    <div>
+      <span class="eyebrow">Configuração do seu agente</span>
+      <h1>Vamos criar o agente de IA da <span class="g" id="cli"></span></h1>
+      <p class="lead">Grave <b>um único áudio</b> respondendo às perguntas abaixo, do seu jeito e na ordem que preferir. A gente cuida do resto.</p>
+      <div class="card" style="padding:8px 22px"><ol class="qs" id="qs"></ol></div>
+    </div>
+
+    <div class="card panel">
+      <div id="stepRec">
+        <h2>Seu áudio</h2>
+        <p class="muted" style="margin:0">Leva uns 3 a 5 minutos. Fale como se explicasse para um funcionário novo.</p>
+        <div class="rec">
+          <button class="mic" id="mic" aria-label="Gravar"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+          <div class="timer" id="timer">00:00</div>
+          <div class="bars" id="bars"></div>
+          <div class="hint" id="hint">Toque no microfone para começar.</div>
+          <div class="after" id="after">
+            <audio id="player" controls></audio>
+            <div class="bar" id="bar" hidden><i id="barFill"></i></div>
+            <div class="row">
+              <button class="btn btn-ghost" id="redo">Gravar de novo</button>
+              <button class="btn btn-primary" id="send">Enviar áudio</button>
+            </div>
+          </div>
+        </div>
+        <div class="or">ou</div>
+        <div class="upload">
+          <label class="btn btn-soft" for="file"><svg class="i" viewBox="0 0 24 24"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>Enviar um áudio do celular</label>
+          <input type="file" id="file" accept="audio/*,.ogg,.opus,.m4a,.mp3,.wav" hidden>
+        </div>
+        <div class="tip">💡 Já gravou no WhatsApp? Salve o áudio e envie pelo botão acima.</div>
+      </div>
+
+      <div class="done" id="stepDone">
+        <div class="ok"><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+        <h2>Recebemos seu áudio!</h2>
+        <p class="muted">Nosso time vai montar o agente com as suas respostas e te avisa quando estiver pronto para testar.</p>
+        <a class="btn btn-soft" href="/#tx" style="margin-top:8px">Ver no painel (demonstração)</a>
+      </div>
+    </div>
+  </div>
+</main>
+
+<main class="bad" id="bad" hidden>
+  <h1>Link inválido</h1>
+  <p class="muted">Este link não existe mais ou foi desativado. Peça um novo link para o time Zaple.</p>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const token = new URLSearchParams(location.search).get('t') || '';
+let rec = null, chunks = [], blob = null, origem = 'gravado', stream = null, actx = null, raf = null, t0 = 0, tick = null;
+
+for (let i = 0; i < 28; i++) $('#bars').appendChild(document.createElement('i'));
+
+(async () => {
+  const r = await fetch('/api/links/' + token);
+  if (!r.ok) { $('#bad').hidden = false; return; }
+  const d = await r.json();
+  $('#cli').textContent = d.cliente;
+  document.title = 'Agente de IA · ' + d.cliente;
+  $('#qs').innerHTML = d.perguntas.map(q => '<li></li>').join('');
+  [...$('#qs').children].forEach((li, i) => li.textContent = d.perguntas[i].pergunta);
+  $('#app').hidden = false;
+})();
+
+function setTimer(){ const s = Math.floor((Date.now() - t0) / 1000); $('#timer').textContent = String(Math.floor(s/60)).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); }
+
+async function start(){
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (e) { $('#hint').textContent = 'Permita o uso do microfone para gravar, ou envie um áudio do celular.'; return; }
+  chunks = []; blob = null; origem = 'gravado';
+  rec = new MediaRecorder(stream);
+  rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+  rec.onstop = () => {
+    blob = new Blob(chunks, { type: (rec.mimeType || 'audio/webm').split(';')[0] });
+    stream.getTracks().forEach(t => t.stop());
+    if (actx) actx.close(); cancelAnimationFrame(raf); clearInterval(tick);
+    $('#bars').classList.remove('on'); [...$('#bars').children].forEach(b => b.style.height = '8px');
+    $('#mic').classList.remove('on');
+    ready('Ouça se quiser e envie quando estiver tudo certo.');
+  };
+  rec.start(1000);
+  $('#mic').classList.add('on'); $('#after').classList.remove('on');
+  $('#hint').textContent = 'Gravando… toque de novo para terminar.';
+  t0 = Date.now(); setTimer(); tick = setInterval(setTimer, 250);
+  actx = new (window.AudioContext || window.webkitAudioContext)();
+  const an = actx.createAnalyser(); an.fftSize = 64; actx.createMediaStreamSource(stream).connect(an);
+  const buf = new Uint8Array(an.frequencyBinCount), bars = [...$('#bars').children];
+  $('#bars').classList.add('on');
+  const loop = () => { an.getByteFrequencyData(buf); bars.forEach((b, i) => b.style.height = (8 + (buf[i % buf.length] / 255) * 32) + 'px'); raf = requestAnimationFrame(loop); };
+  loop();
+}
+function ready(msg){
+  $('#player').src = URL.createObjectURL(blob);
+  $('#after').classList.add('on');
+  $('#hint').textContent = msg;
+}
+$('#mic').onclick = () => (rec && rec.state === 'recording') ? rec.stop() : start();
+$('#redo').onclick = () => { $('#after').classList.remove('on'); $('#timer').textContent = '00:00'; start(); };
+$('#file').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  if (f.size > 60 * 1024 * 1024) { $('#hint').textContent = 'O arquivo passa de 60 MB.'; return; }
+  blob = f; origem = 'arquivo';
+  $('#timer').textContent = '—';
+  ready('Arquivo "' + f.name + '" pronto para enviar.');
+};
+$('#send').onclick = () => {
+  if (!blob) return;
+  $('#send').disabled = true; $('#redo').disabled = true;
+  $('#bar').hidden = false; $('#hint').textContent = 'Enviando…';
+  $('#barFill').style.width = '100%';
+  window.__demoApi('POST', '/api/audio/' + token, blob).then(r => {
+    if (r.ok) { $('#stepRec').hidden = true; $('#stepDone').classList.add('on'); }
+    else { $('#hint').textContent = 'Não foi possível enviar.'; $('#send').disabled = false; $('#redo').disabled = false; }
+  });
+};
+</script>
+</body>
+</html>

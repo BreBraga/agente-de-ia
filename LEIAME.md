@@ -38,6 +38,11 @@ Hoje o servidor só abre neste PC. Para mandar o link a clientes de verdade:
 2. Rode com `HOST=0.0.0.0` e `PUBLIC_URL=https://seu-dominio` para os links saírem com o endereço certo.
 3. Configure o Supabase antes de publicar: enquanto ele não estiver configurado, qualquer pessoa que abrir o painel pode fazer essa configuração.
 
+## Demonstração na Vercel
+A pasta `demo/` é uma versão só de HTML, com dados de exemplo e transcrição simulada no navegador.
+O `vercel.json` faz a Vercel publicar só essa pasta. Basta importar o repositório na Vercel, sem mudar configuração.
+A versão real (`server.py`) não roda na Vercel: ela precisa de um servidor sempre ligado e de disco (Render, Railway ou um VPS).
+
 ## Onde ficam os dados
 - `data/links.json`: links gerados
 - `data/jobs/`: um arquivo por áudio, com status, transcrição e respostas
